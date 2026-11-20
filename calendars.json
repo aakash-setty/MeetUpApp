@@ -85,10 +85,16 @@
     },
     {
     "name": "Luca",
-    "url":  "https://app.qgenda.com/ical?key=3e8a638a-0cf3-4e80-b34a-3081802ff098"},
+    "url":  "https://app.qgenda.com/ical?key=3e8a638a-0cf3-4e80-b34a-3081802ff098"
+    },
     {
     "name": "Dilraj",
-    "url":  "https://app.qgenda.com/ical?key=df499d38-0725-4174-876d-ca1e4a550556"}
+    "url":  "https://app.qgenda.com/ical?key=df499d38-0725-4174-876d-ca1e4a550556"
+    },
+    {
+    "name": "Jenna",
+    "url":  "https://app.qgenda.com/ical?key=c4ba6b72-4177-4ecc-904d-f8d8bb703c7a"
+    }
   
   
 ]
