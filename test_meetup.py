@@ -167,3 +167,20 @@ def test_us_calendar_from_apps_script_link(monkeypatch):
     monkeypatch.setattr(schedule.requests, "get", boom)
     got = schedule.fetch_us_calendar(at(4, 9))
     assert got["source"] == "snapshot" and "script.test" not in got["error"]
+
+
+def test_trauma_and_holy_cross_shifts_are_not_next_to_a_scan():
+    cases = [("DayTr 1p-9p [X EM28]", "Trauma"), ("TrSenior 1p-11p [X EM28]", "Trauma"), ("Eve1 1p-9p [X EM28]", "Holy Cross"),
+             ("PODB1 1p-9p [X EM28]", "Holy Cross"), ("B Side 1p-9p [X EM28]", "Holy Cross"), ("Night2 1p-9p [X EM28]", "Holy Cross")]
+    for title, site in cases:
+        assert schedule.shift_site(title) == site, title
+        o = schedule.scan_option(SCAN, [shift(title, at(12, 13), at(12, 21))])
+        assert o["status"] == "free" and o["adjacent"] == [], title
+        assert o["label"] == f"Free 11a\u20131p \u00b7 1p {site} shift after", o["label"]
+    for title in ["Z1 Eve 1 1p-9p [X EM28]", "Z2 Day 2/3 9a-6p [X EM28]", "Peds ER 12p-10p [X ED2]", "Peds D 7a-3p [X EM28]", "UMH ICU 2 7a-7p"]:
+        assert schedule.shift_site(title) is None, title
+    after = schedule.scan_option(SCAN, [shift("Day1 6a-11a [X EM28]", at(12, 6), at(12, 11))])
+    assert after["status"] == "free" and "off Holy Cross shift at 11a" in after["label"]
+    # A Jackson shift straight after a Holy Cross one: the stretch ends at Jackson, so "after" counts.
+    mixed = schedule.scan_option(SCAN, [shift("Day1 3a-7a", at(12, 3), at(12, 7)), shift("Z1 Day 7a-11a", at(12, 7), at(12, 11))])
+    assert mixed["status"] == "adjacent"

@@ -51,6 +51,22 @@ US_HORIZON_DAYS = 200
 NEARBY_HOURS = 6
 SOFT_TITLE_RE = re.compile(r"sick\s*call", re.I)
 SCAN_RE = re.compile(r"scan", re.I)
+# Shifts at another location do not count as "next to" a scanning shift, because the person
+# is not at the Jackson ED before or after them. Same title rules as the trading app.
+TRAUMA_RE = re.compile(r"trauma|\bdaytr\b|\bngttr\b|\btrsenior\b", re.I)
+HCH_RE = re.compile(r"^\s*(day|eve|night|ngt)\s*[123]\b|^\s*podb\s*[12]\b|\bb side\b|^\s*(eve|ngt)\s+[abc][12]\b", re.I)
+
+
+def shift_site(title):
+    """'Trauma' or 'Holy Cross' for shifts that are not at the Jackson ED, else None."""
+    t = short_title(title)
+    if re.match(r"\s*peds\b", t, re.I):
+        return None
+    if TRAUMA_RE.search(t):
+        return "Trauma"
+    if HCH_RE.search(t):
+        return "Holy Cross"
+    return None
 SONOGAMES_RE = re.compile(r"sono\s*games", re.I)
 
 
@@ -424,6 +440,7 @@ def scan_option(scan, person_shifts, adj_hours=1.0, min_join_hours=0.5):
       'adjacent'  free for part of the scan, and the scan is running at some point in the
                   adj_hours before one of their shifts starts or after one ends
       'free'      free for at least min_join_hours of the scan, not next to a shift
+                  (Trauma and Holy Cross shifts never count as next to: wrong location)
       'working'   on shift for (nearly) all of it
     """
     a, b = scan["start"], scan["end"]
@@ -440,30 +457,37 @@ def scan_option(scan, person_shifts, adj_hours=1.0, min_join_hours=0.5):
 
     adj = timedelta(hours=adj_hours)
     adjacent = []
-    for bs, be in busy:  # merged, so back-to-back shifts count as one stretch of work
-        first = min((s for s in person_shifts if s["start"] >= bs and s["end"] <= be), key=lambda s: s["start"])
-        last = max((s for s in person_shifts if s["start"] >= bs and s["end"] <= be), key=lambda s: s["end"])
+    blocks = []  # merged stretches of work, with the shift that starts and the shift that ends each one
+    for bs, be in busy:
+        inside = [s for s in person_shifts if s["start"] >= bs and s["end"] <= be]
+        blocks.append((bs, be, min(inside, key=lambda s: s["start"]), max(inside, key=lambda s: s["end"])))
+    for bs, be, first, last in blocks:
         for fs, fe in free:
-            # the hour(s) before the shift starts: [bs - adj, bs)
+            # the hour(s) before the shift starts: [bs - adj, bs). Trauma and Holy Cross shifts do not count.
             s, e = max(fs, bs - adj), min(fe, bs)
-            if s < e:
+            if s < e and not shift_site(first["title"]):
                 adjacent.append({"kind": "before", "shift": short_title(first["title"]), "shift_time": fmt_dt(bs), "join": (fs, fe)})
             # the hour(s) after the shift ends: [be, be + adj)
             s, e = max(fs, be), min(fe, be + adj)
-            if s < e:
+            if s < e and not shift_site(last["title"]):
                 adjacent.append({"kind": "after", "shift": short_title(last["title"]), "shift_time": fmt_dt(be), "join": (fs, fe)})
 
     full = len(free) == 1 and free[0] == (a, b)
     free_text = "whole time" if full else ", ".join(fmt_range(s, e) for s, e in free)
-    # Nearby shifts that are not close enough to count as "next to", for context.
+    # Nearby shifts that do not count as "next to" (too far, or at another location), for context.
     near = timedelta(hours=NEARBY_HOURS)
     context = []
-    prev_end = max((be for _, be in busy if be <= a and a - be <= near), default=None)
-    next_start = min((bs for bs, _ in busy if bs >= b and bs - b <= near), default=None)
-    if prev_end is not None and not any(x["kind"] == "after" for x in adjacent):
-        context.append(f"off shift at {fmt_dt(prev_end)}")
-    if next_start is not None and not any(x["kind"] == "before" for x in adjacent):
-        context.append(f"{fmt_dt(next_start)} shift after")
+    free_start, free_end = free[0][0], free[-1][1]
+    before = [(be, last) for _, be, _, last in blocks if be <= free_start and free_start - be <= near]
+    after = [(bs, first) for bs, _, first, _ in blocks if bs >= free_end and bs - free_end <= near]
+    if before and not any(x["kind"] == "after" for x in adjacent):
+        be, last = max(before, key=lambda x: x[0])
+        site = shift_site(last["title"])
+        context.append(f"off {site + ' ' if site else ''}shift at {fmt_dt(be)}")
+    if after and not any(x["kind"] == "before" for x in adjacent):
+        bs, first = min(after, key=lambda x: x[0])
+        site = shift_site(first["title"])
+        context.append(f"{fmt_dt(bs)} {site + ' ' if site else ''}shift after")
     tail = f" \u00b7 {', '.join(context)}" if context else ""
     if adjacent:
         parts = []

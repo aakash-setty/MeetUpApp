@@ -108,7 +108,7 @@ SONOGAMES_HTML = '''
     <div id="banners"></div>
 
     <h2>Scanning shifts you can join</h2>
-    <p class="hint">From the ultrasound department calendar. Orange means the scan is running in the hour before that person’s shift starts or the hour after it ends. Circles are everyone else. Hover or tap a circle to see how that person is free.</p>
+    <p class="hint">From the ultrasound department calendar. Orange means the scan is running in the hour before that person’s shift starts or the hour after it ends. Trauma and Holy Cross shifts do not count, because of location. Circles are everyone else. Hover or tap a circle to see how that person is free.</p>
     <div class="cal-key"><span class="adj">Name · next to a shift</span><span><span class="dot free">A</span> free</span><span><span class="dot working">A</span> working</span><span><span class="dot unknown">A</span> schedule not posted</span><span><span class="dot free alt">G</span> alternate</span></div>
     <div id="scans">Loading schedules…</div>
 

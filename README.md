@@ -90,6 +90,9 @@ tab are shown but never required for a practice window.
 
 - Next to a shift: the scan is running at some point in the hour before the person's shift
   starts or the hour after it ends (the page can widen this to 2 or 3 hours).
+- Trauma shifts (DayTr, NgtTr, TrSenior) and Holy Cross shifts (Day/Eve/Night 1-3, PODB, B Side,
+  Eve/Ngt A-C) never count as next to a shift, because of location. The person still shows as free.
+  The title rules are `TRAUMA_RE` and `HCH_RE` in `schedule.py`.
 - Sick call and all-day QGenda entries (conference, EMS) do not block a window.
 - A person's QGenda feed ends on some date. After that date they show as "not posted", never as free.
 
