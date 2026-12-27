@@ -1,0 +1,10 @@
+{
+  "groups": {
+    "Brickell": ["Gare-bear", "Gabby", "Davey", "JoeBro", "Akku"],
+    "SonoGames": ["Jenna", "Davey", "Gabby", "Akku"]
+  },
+  "sonogames": {
+    "core": ["Jenna", "Davey", "Akku"],
+    "alternates": ["Gabby"]
+  }
+}
