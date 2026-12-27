@@ -28,25 +28,41 @@ SONOGAMES_HTML = '''
     .banner.err { background:#ffebee; border-color:#ef9a9a; }
     .event { display:inline-block; background:var(--scan); color:#fff; border-radius:999px; padding:0.2em 0.8em; font-size:0.85rem; font-weight:600; margin-top:0.5rem; }
 
-    .scan { background:var(--card); border:1px solid var(--line); border-left:5px solid var(--scan); border-radius:8px; padding:0.7rem 0.9rem; margin-bottom:0.6rem; }
-    .scan.none { border-left-color:#bbb; opacity:0.75; }
-    .scan-head { display:flex; flex-wrap:wrap; gap:0.4rem 0.8rem; align-items:baseline; }
-    .scan-when { font-weight:600; }
-    .scan-title { color:var(--muted); }
-    .badge { font-size:0.75rem; font-weight:600; border-radius:999px; padding:0.15em 0.7em; background:#eee; color:#555; }
-    .badge.trio { background:var(--free); color:#fff; }
-    .badge.pair { background:#aed581; color:#234; }
-    .badge.solo { background:#fff59d; color:#544; }
-    .badge.tent { background:#fff; border:1px dashed #999; }
-    .together { font-size:0.85rem; margin:0.35rem 0 0; }
-    .people { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:0.4rem; margin-top:0.5rem; }
-    .who { border-radius:6px; padding:0.35rem 0.55rem; font-size:0.85rem; background:#f5f5f5; border-left:4px solid #bbb; }
-    .who b { display:block; }
-    .who.adjacent { background:#fff3e0; border-left-color:#fb8c00; }
-    .who.free { background:#e8f5e9; border-left-color:var(--free); }
-    .who.working { color:#888; }
-    .who.unknown { color:#888; border-left-style:dashed; }
-    .who small { color:var(--muted); font-weight:400; }
+    .cal { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:4px; }
+    .cal-head { font-size:0.75rem; font-weight:600; color:var(--muted); text-align:center; padding:0.2rem 0; }
+    .cell { background:var(--card); border:1px solid var(--line); border-radius:6px; min-height:86px; padding:0.25rem 0.3rem; font-size:0.78rem; }
+    .cell.past { opacity:0.45; }
+    .cell.today { box-shadow:inset 0 0 0 2px var(--accent); }
+    .cell.has-adj { background:#fff3e0; border-color:#fb8c00; }
+    .cell-date { font-size:0.72rem; color:var(--muted); font-weight:600; }
+    .cell-date b { color:var(--accent); }
+    .cell-date .full { display:none; }
+    .slot { margin-top:0.2rem; padding-top:0.2rem; }
+    .slot + .slot { border-top:1px dashed var(--line); }
+    .slot.dim { opacity:0.35; }
+    .slot-time { font-weight:600; color:var(--scan); white-space:nowrap; }
+    .slot-title { display:block; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .slot.tent .slot-time::after { content:" ?"; color:var(--muted); }
+    .adj { display:block; margin-top:0.2rem; background:#fb8c00; color:#fff; border-radius:5px; padding:0.2rem 0.35rem; font-weight:600; line-height:1.2; }
+    .adj small { display:block; font-weight:400; font-size:0.92em; }
+    .dots { display:flex; flex-wrap:wrap; gap:3px; margin-top:0.25rem; }
+    .dot { width:1.5em; height:1.5em; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:0.72rem; font-weight:600; cursor:default; }
+    .dot.free { background:var(--free); color:#fff; }
+    .dot.working { background:#eee; color:#aaa; text-decoration:line-through; }
+    .dot.unknown { background:#fff; color:#aaa; border:1px dashed #bbb; }
+    .dot.alt { outline:2px dotted #888; outline-offset:1px; }
+    .tip { position:relative; }
+    .tip:hover::after, .tip:focus::after { content:attr(data-tip); position:absolute; left:50%; bottom:calc(100% + 6px); transform:translateX(-50%); background:#333; color:#fff; font-size:0.75rem; font-weight:400; line-height:1.3; padding:0.3rem 0.5rem; border-radius:5px; width:max-content; max-width:220px; white-space:normal; text-align:left; text-decoration:none; z-index:20; pointer-events:none; }
+    .tip:focus { outline:2px solid var(--accent); outline-offset:1px; }
+    .cal-key { font-size:0.8rem; margin:0.5rem 0; display:flex; flex-wrap:wrap; gap:0.3rem 1rem; align-items:center; }
+    .cal-key .adj { display:inline-block; margin:0; }
+    @media (max-width:700px) {
+      .cal { grid-template-columns:1fr; }
+      .cal-head, .cell.empty { display:none; }
+      .cell { min-height:0; font-size:0.85rem; }
+      .cell-date .short { display:none; }
+      .cell-date .full { display:inline; }
+    }
 
     .win-list { display:flex; flex-wrap:wrap; gap:0.4rem; margin:0.5rem 0 1rem; padding:0; list-style:none; }
     .win-list li { background:#e8f5e9; border:1px solid #a5d6a7; border-radius:6px; padding:0.3rem 0.6rem; font-size:0.85rem; }
@@ -92,7 +108,8 @@ SONOGAMES_HTML = '''
     <div id="banners"></div>
 
     <h2>Scanning shifts you can join</h2>
-    <p class="hint">From the ultrasound department calendar. For each scanning shift, each person shows whether they can drop in. Orange means the scan is running in the hour before their shift starts or the hour after it ends. Green means they are off for it.</p>
+    <p class="hint">From the ultrasound department calendar. Orange means the scan is running in the hour before that person’s shift starts or the hour after it ends. Circles are everyone else. Hover or tap a circle to see how that person is free.</p>
+    <div class="cal-key"><span class="adj">Name · next to a shift</span><span><span class="dot free">A</span> free</span><span><span class="dot working">A</span> working</span><span><span class="dot unknown">A</span> schedule not posted</span><span><span class="dot free alt">G</span> alternate</span></div>
     <div id="scans">Loading schedules…</div>
 
     <h2>Team practice windows</h2>
@@ -140,17 +157,47 @@ SONOGAMES_HTML = '''
       $('footer').innerHTML = `QGenda schedules posted: ${cov}. Past that date a person shows as “not posted”, never as free.<br>Updated ${esc(data.fetched_at)} ET. Unofficial tool. Check QGenda and Amion before you count on a time.`;
     }
 
+    function addDays(key, n) { const [y, m, d] = key.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1, d + n)); return t.toISOString().slice(0, 10); }
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    function slotHtml(s, only) {
+      const adj = s.people.filter(p => p.status === 'adjacent');
+      const rest = s.people.filter(p => p.status !== 'adjacent');
+      const dim = only && !adj.length;
+      const head = `${s.day}, ${s.time}. ${s.title}${s.tentative ? ' (tentative on the calendar)' : ''}${s.together ? '. Together: ' + s.together : ''}`;
+      const pills = adj.map(p => {
+        const parts = p.label.split(' \u00b7 ');
+        return `<span class="adj tip" tabindex="0" data-tip="${esc(p.name + (p.role === 'alternate' ? ' (alternate)' : '') + ': ' + p.label)}">${esc(p.name)}<small>${esc(parts[0])}</small></span>`;
+      }).join('');
+      const dots = rest.map(p => `<span class="dot tip ${p.status}${p.role === 'alternate' ? ' alt' : ''}" tabindex="0" data-tip="${esc(p.name + (p.role === 'alternate' ? ' (alternate)' : '') + ': ' + p.label)}">${esc(p.name.charAt(0).toUpperCase())}</span>`).join('');
+      return `<div class="slot${dim ? ' dim' : ''}${s.tentative ? ' tent' : ''}"><span class="slot-time">${esc(s.time)}</span><span class="slot-title" title="${esc(head)}">${esc(s.title)}</span>${pills}<div class="dots">${dots}</div></div>`;
+    }
+
     function renderScans() {
       const only = $('onlyAdj').checked;
-      const list = data.scans.filter(s => !only || s.next_to_shift.length);
-      if (!list.length) { $('scans').innerHTML = `<p class="hint">${data.scans.length ? 'No upcoming scanning shift lines up with the start or end of anyone’s shift. Untick the filter to see all of them.' : 'No upcoming scanning shifts on the calendar.'}</p>`; return; }
-      $('scans').innerHTML = list.map(s => {
-        const n = s.core_can.length, total = data.core.length;
-        const cls = n === 0 ? '' : n === total ? 'trio' : n === 1 ? 'solo' : 'pair';
-        const word = n === 0 ? 'Nobody free' : n === total ? (total === 3 ? 'Trio' : 'Whole team') : n === 1 ? `Solo: ${s.core_can[0]}` : `${n === 2 ? 'Pair' : n}: ${s.core_can.join(' + ')}`;
-        const people = s.people.map(p => `<div class="who ${p.status}"><b>${esc(p.name)}${p.role === 'alternate' ? ' <small>alternate</small>' : ''}</b>${esc(p.label)}</div>`).join('');
-        return `<div class="scan${n ? '' : ' none'}"><div class="scan-head"><span class="scan-when">${esc(s.day)} · ${esc(s.time)}</span><span class="scan-title">${esc(s.title)}</span><span class="badge ${cls}">${esc(word)}</span>${s.tentative ? '<span class="badge tent">Tentative on calendar</span>' : ''}</div>${s.together ? `<p class="together">Together: ${esc(s.together)}</p>` : ''}<div class="people">${people}</div></div>`;
-      }).join('');
+      if (!data.scans.length) { $('scans').innerHTML = '<p class="hint">No upcoming scanning shifts on the calendar.</p>'; return; }
+      const byDate = {};
+      data.scans.forEach(s => (byDate[s.date] = byDate[s.date] || []).push(s));
+      const today = data.today;
+      const lastScan = data.scans[data.scans.length - 1].date;
+      let d = addDays(today, -new Date(today + 'T00:00:00Z').getUTCDay());   // the Sunday on or before today
+      let html = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(n => `<div class="cal-head">${n}</div>`).join('');
+      let first = true;
+      while (d <= lastScan || new Date(d + 'T00:00:00Z').getUTCDay() !== 0) {
+        const [, m, day] = d.split('-').map(Number);
+        const scans = byDate[d] || [];
+        const cls = ['cell'];
+        if (!scans.length) cls.push('empty');
+        if (d < today) cls.push('past');
+        if (d === today) cls.push('today');
+        if (scans.some(s => s.people.some(p => p.status === 'adjacent'))) cls.push('has-adj');
+        const label = (first || day === 1) ? `<b>${MONTHS[m - 1]}</b> ${day}` : `${day}`;
+        const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(d + 'T00:00:00Z').getUTCDay()];
+        html += `<div class="${cls.join(' ')}"><div class="cell-date"><span class="short">${label}</span><span class="full">${wd} ${MONTHS[m - 1]} ${day}</span></div>${scans.map(s => slotHtml(s, only)).join('')}</div>`;
+        first = false;
+        d = addDays(d, 1);
+      }
+      $('scans').innerHTML = `<div class="cal">${html}</div>`;
     }
 
     function renderWindows() {

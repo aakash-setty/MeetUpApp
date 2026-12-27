@@ -627,6 +627,7 @@ def build_sonogames(data, now=None, earliest=7.0, latest=22.0, min_hours=1.0, ad
         "windows": windows,
         "weeks": weeks_out,
         "current_week": monday.isoformat(),
+        "today": today.isoformat(),
         "covered_to": {p: (cover[p].isoformat() if cover[p] else None) for p in team},
         "us": {"source": data["us"]["source"], "as_of": data["us"]["as_of"]},
         "missing_people": [p for p in team if p not in PEOPLE],
